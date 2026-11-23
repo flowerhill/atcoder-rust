@@ -29,11 +29,13 @@ src/
 ├── bin/
 │   └── bundle.rs    # 提出用バンドラ
 │
+├── bfs_tree.rs      # 経路復元つき BFS の記録係（BfsTree: 状態型 generic・push_start / pop_next / visit_from / dist_from_start / parent_of / restore_path_to）
 ├── bsearch.rs       # 二分探索 / lower_bound / upper_bound / 4 方向の境界（Bound: bound_ge・bound_gt・bound_lt・bound_le）/ 前後の要素（neighbors）
 ├── cmp.rs           # chmax / chmin
 ├── cumsum.rs        # 累積和（cumsum）/ 区間和の取り出し（range_sum）
+├── dir4.rs          # 上下左右の向き（Dir4 enum: ALL・step・to_char / from_char・opposite・delta・index）/ (行, 列, 向き) の状態番号（GridDirIds: id・cell_dir・len）
 ├── graph.rs         # 隣接リスト構築（build_undirected_graph・build_undirected_weighted_graph）/ dfs / bfs（bfs_dist）/ ダイクストラ（dijkstra: 二分ヒープ・重み型 generic）/ ワーシャル・フロイド（warshall_floyd）/ 部分木サイズ（subtree_sizes）/ 木 DP（tree_order・tree_dp）/ 木の直径（tree_diameter）
-├── grid.rs          # グリッド用の方向定数（DIRS4 / DIRS8）/ 盤面（Grid: (r,c) 添字・通し番号 index/coord・4 近傍 neighbors4）/ 転置（transpose）
+├── grid.rs          # グリッド用の方向定数（DIRS4 / DIRS8）/ 盤面（Grid: (r,c) 添字・通し番号 index/coord・4 近傍 neighbors4）/ 目印のマスを探す（find_cell）/ 転置（transpose）
 ├── imos.rs          # いもす法（1 次元 imos_1d / 2 次元 imos_2d（閉矩形）・imos_2d_half_open（半開矩形）・逐次加算用の Imos2D）
 ├── io.rs            # 出力ヘルパ（yn / print_lines / タプルの出力 format_tuples・print_tuples / format_grid・print_grid）
 ├── lazyseg.rs       # 遅延セグメント木（ac-library-rs の LazySegtree）用の作用（区間 chmax + 区間 max: ChmaxMax）

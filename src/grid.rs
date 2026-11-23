@@ -197,6 +197,23 @@ impl<T> IndexMut<(usize, usize)> for Grid<T> {
     }
 }
 
+/// 盤面で値 x が最初に現れるマス (r, c)（行優先）。無ければ None。
+/// 迷路の S / G のような、1 つだけ置かれた目印を探すときに使う。
+///
+/// ```
+/// use atcoder_rust::grid::find_cell;
+///
+/// let s = vec![b"#S.".to_vec(), b"..G".to_vec()];
+/// assert_eq!(find_cell(&s, &b'S'), Some((0, 1)));
+/// assert_eq!(find_cell(&s, &b'G'), Some((1, 2)));
+/// assert_eq!(find_cell(&s, &b'T'), None);
+/// ```
+pub fn find_cell<T: PartialEq>(grid: &[Vec<T>], x: &T) -> Option<(usize, usize)> {
+    grid.iter()
+        .enumerate()
+        .find_map(|(r, row)| row.iter().position(|y| y == x).map(|c| (r, c)))
+}
+
 /// 2 次元配列の行と列を入れ替える。元の `a[y][x]` が戻り値の `[x][y]` になる。
 ///
 /// 「列ごとの処理」を「行ごとの処理」に読み替えたいときに使う。要素は move するので
