@@ -29,11 +29,11 @@ src/
 ├── bin/
 │   └── bundle.rs    # 提出用バンドラ
 │
-├── bfs_tree.rs      # 経路復元つき BFS の記録係（BfsTree: 状態型 generic・push_start / pop_next / visit_from / dist_from_start / parent_of / restore_path_to）
+├── bfs_tree.rs      # 経路復元つき BFS（BfsTree: 状態空間 generic。丸ごと任せる find_path・explore / 部品の push_start・pop_next・visit_from_to・dist_from_start・parent_of・restore_path_to）
 ├── bsearch.rs       # 二分探索 / lower_bound / upper_bound / 4 方向の境界（Bound: bound_ge・bound_gt・bound_lt・bound_le）/ 前後の要素（neighbors）
 ├── cmp.rs           # chmax / chmin
 ├── cumsum.rs        # 累積和（cumsum）/ 区間和の取り出し（range_sum）
-├── dir4.rs          # 上下左右の向き（Dir4 enum: ALL・step・to_char / from_char・opposite・delta・index）/ (行, 列, 向き) の状態番号（GridDirIds: id・cell_dir・len）
+├── dir4.rs          # 上下左右の向き（Dir4 enum: ALL・step・to_char / from_char・opposite・delta・index）/ (行, 列, 直前の向き) の状態空間（GridDirStates）/ その BFS の近道（BfsTree::on_grid_with_dir）
 ├── graph.rs         # 隣接リスト構築（build_undirected_graph・build_undirected_weighted_graph）/ dfs / bfs（bfs_dist）/ ダイクストラ（dijkstra: 二分ヒープ・重み型 generic）/ ワーシャル・フロイド（warshall_floyd）/ 部分木サイズ（subtree_sizes）/ 木 DP（tree_order・tree_dp）/ 木の直径（tree_diameter）
 ├── grid.rs          # グリッド用の方向定数（DIRS4 / DIRS8）/ 盤面（Grid: (r,c) 添字・通し番号 index/coord・4 近傍 neighbors4）/ 目印のマスを探す（find_cell）/ 転置（transpose）
 ├── imos.rs          # いもす法（1 次元 imos_1d / 2 次元 imos_2d（閉矩形）・imos_2d_half_open（半開矩形）・逐次加算用の Imos2D）
@@ -44,6 +44,7 @@ src/
 ├── pair.rs          # Pair<T>（成分ごとの加減算）
 ├── refops.rs        # 値渡しの演算子 impl から参照版（&T op U など）を生やすマクロ
 ├── seq.rs           # 部分列判定 / 辞書順最小の部分列（smallest_subsequence）/ 順列列挙 / 連長圧縮（run_length）
+├── state_space.rs   # 探索の状態空間トレイト（StateSpace: 状態の型・総数 len・配列上の位置 index。usize に実装済み）
 ├── string.rs        # 回文判定など
 ├── subset.rs        # 部分集合の列挙（半分全列挙の下ごしらえ: subset_sums_by_count）
 ├── sumunionfind.rs  # 和の制約 x_a + x_b = c 用の符号付き Union-Find（SumUnionFind）

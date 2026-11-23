@@ -1,13 +1,16 @@
-//! 経路復元つき BFS の部品（キュー + 訪問済み + 親 + 距離）。
+//! 経路復元つき BFS。
 //!
-//! 探索ループそのものは呼び出し側で `while let Some(u) = tree.pop_next()` と書く。
-//! このモジュールが受け持つのは、ループの外に出しても読みやすさを損なわない
-//! 記録係の仕事（訪問済みチェック・親と距離の記録・経路復元）だけ。
+//! 使い方は 2 通り:
+//! - 丸ごと任せる: `find_path`（始点からゴールまでの最短経路）/ `explore`（到達できる全状態の距離）。
+//!   呼び出し側は「始点」「ゴール判定」「ある状態から 1 歩で行ける状態」だけを渡す。
+//! - 部品として使う: `push_start` / `pop_next` / `visit_from_to` / `restore_path_to` で
+//!   ループを自分で書く（取り出し時に特別な処理が要るときなど）。
 //!
-//! 頂点は任意の `Copy` な状態型 `S`（`usize`、`(r, c)`、`(r, c, Dir4)` など）。
-//! 生成時に「状態 → 0..n の番号」の関数 `id` を渡すと、内部の配列はその番号で引く。
-//! 呼び出し側は番号を意識せず、状態のまま push / pop / 経路復元できる。
+//! 何を状態にするかは、生成時に渡す状態空間（`StateSpace`）で決まる:
+//! - `BfsTree::new(n)`: 頂点 0..n のグラフ
+//! - `BfsTree::on_grid_with_dir(h, w)`: グリッドの (行, 列, 直前の向き)
 
+use crate::state_space::StateSpace;
 use std::collections::VecDeque;
 
 /// BFS のキューと、探索で得られる BFS 木（各状態の親と距離）。
@@ -15,46 +18,33 @@ use std::collections::VecDeque;
 /// ```
 /// use atcoder_rust::bfs_tree::BfsTree;
 ///
-/// // 頂点が usize のグラフ: 0 - 1 - 2 - 3 の一本道と、孤立点 4
+/// // 0 - 1 - 2 - 3 の一本道と、孤立点 4
 /// let g = vec![vec![1], vec![0, 2], vec![1, 3], vec![2], vec![]];
-/// let mut tree = BfsTree::new(5, |v: usize| v);
+/// let mut tree = BfsTree::new(5);
 /// tree.push_start(0);
 /// while let Some(u) = tree.pop_next() {
 ///     for &v in &g[u] {
-///         tree.visit_from(u, v);
+///         tree.visit_from_to(u, v);
 ///     }
 /// }
 /// assert_eq!(tree.dist_from_start(3), Some(3));
 /// assert_eq!(tree.dist_from_start(4), None);
 /// assert_eq!(tree.restore_path_to(3), vec![0, 1, 2, 3]);
 /// ```
-///
-/// 状態がグリッドのマス (r, c) のとき:
-///
-/// ```
-/// use atcoder_rust::bfs_tree::BfsTree;
-///
-/// let (h, w) = (2, 2);
-/// let mut tree = BfsTree::new(h * w, |(r, c): (usize, usize)| r * w + c);
-/// tree.push_start((0, 0));
-/// let u = tree.pop_next().unwrap();
-/// tree.visit_from(u, (0, 1));
-/// tree.visit_from((0, 1), (1, 1));
-/// assert_eq!(tree.restore_path_to((1, 1)), vec![(0, 0), (0, 1), (1, 1)]);
-/// ```
-pub struct BfsTree<S, F> {
-    id: F,
-    queue: VecDeque<S>,
+pub struct BfsTree<Sp: StateSpace> {
+    space: Sp,
+    queue: VecDeque<Sp::State>,
     /// 未訪問なら None。始点は自分自身を親に持つ。
-    parent: Vec<Option<S>>,
+    parent: Vec<Option<Sp::State>>,
     dist: Vec<usize>,
 }
 
-impl<S: Copy + PartialEq, F: Fn(S) -> usize> BfsTree<S, F> {
-    /// 状態数 n と、状態を 0..n の番号にする関数 `id` で用意する（まだ始点は無い）。
-    pub fn new(n: usize, id: F) -> Self {
+impl<Sp: StateSpace> BfsTree<Sp> {
+    /// 状態空間 `space` 上の BFS を用意する（まだ始点は無い）。
+    pub fn new(space: Sp) -> Self {
+        let n = space.len();
         Self {
-            id,
+            space,
             queue: VecDeque::new(),
             parent: vec![None; n],
             dist: vec![0; n],
@@ -67,14 +57,14 @@ impl<S: Copy + PartialEq, F: Fn(S) -> usize> BfsTree<S, F> {
     /// ```
     /// use atcoder_rust::bfs_tree::BfsTree;
     ///
-    /// let mut tree = BfsTree::new(3, |v: usize| v);
+    /// let mut tree = BfsTree::new(3);
     /// assert!(tree.push_start(0));
     /// assert!(!tree.push_start(0));
     /// assert!(tree.push_start(2));
     /// assert_eq!(tree.restore_path_to(2), vec![2]);
     /// ```
-    pub fn push_start(&mut self, v: S) -> bool {
-        let i = (self.id)(v);
+    pub fn push_start(&mut self, v: Sp::State) -> bool {
+        let i = self.space.index(v);
         if self.parent[i].is_some() {
             return false;
         }
@@ -85,7 +75,7 @@ impl<S: Copy + PartialEq, F: Fn(S) -> usize> BfsTree<S, F> {
     }
 
     /// 次に処理する状態をキューから取り出す。
-    pub fn pop_next(&mut self) -> Option<S> {
+    pub fn pop_next(&mut self) -> Option<Sp::State> {
         self.queue.pop_front()
     }
 
@@ -95,19 +85,19 @@ impl<S: Copy + PartialEq, F: Fn(S) -> usize> BfsTree<S, F> {
     /// ```
     /// use atcoder_rust::bfs_tree::BfsTree;
     ///
-    /// let mut tree = BfsTree::new(3, |v: usize| v);
+    /// let mut tree = BfsTree::new(3);
     /// tree.push_start(0);
     /// let u = tree.pop_next().unwrap();
-    /// assert!(tree.visit_from(u, 1));
-    /// assert!(!tree.visit_from(u, 1)); // 2 回目は訪問済み
-    /// assert!(!tree.visit_from(u, 0)); // 始点も訪問済み
+    /// assert!(tree.visit_from_to(u, 1));
+    /// assert!(!tree.visit_from_to(u, 1)); // 2 回目は訪問済み
+    /// assert!(!tree.visit_from_to(u, 0)); // 始点も訪問済み
     /// assert_eq!(tree.dist_from_start(1), Some(1));
     /// ```
-    pub fn visit_from(&mut self, u: S, v: S) -> bool {
-        let (iu, iv) = ((self.id)(u), (self.id)(v));
+    pub fn visit_from_to(&mut self, u: Sp::State, v: Sp::State) -> bool {
+        let (iu, iv) = (self.space.index(u), self.space.index(v));
         debug_assert!(
             self.parent[iu].is_some(),
-            "BfsTree::visit_from: 辿り元 (番号 {iu}) が未訪問 (行き先の番号 {iv})"
+            "BfsTree::visit_from_to: 辿り元 (位置 {iu}) が未訪問 (行き先の位置 {iv})"
         );
         if self.parent[iv].is_some() {
             return false;
@@ -119,8 +109,8 @@ impl<S: Copy + PartialEq, F: Fn(S) -> usize> BfsTree<S, F> {
     }
 
     /// 始点からの距離。未到達なら None。
-    pub fn dist_from_start(&self, v: S) -> Option<usize> {
-        let i = (self.id)(v);
+    pub fn dist_from_start(&self, v: Sp::State) -> Option<usize> {
+        let i = self.space.index(v);
         self.parent[i].map(|_| self.dist[i])
     }
 
@@ -129,26 +119,26 @@ impl<S: Copy + PartialEq, F: Fn(S) -> usize> BfsTree<S, F> {
     /// ```
     /// use atcoder_rust::bfs_tree::BfsTree;
     ///
-    /// let mut tree = BfsTree::new(3, |v: usize| v);
+    /// let mut tree = BfsTree::new(3);
     /// tree.push_start(0);
-    /// tree.visit_from(0, 1);
+    /// tree.visit_from_to(0, 1);
     /// assert_eq!(tree.parent_of(0), Some(0));
     /// assert_eq!(tree.parent_of(1), Some(0));
     /// assert_eq!(tree.parent_of(2), None);
     /// ```
-    pub fn parent_of(&self, v: S) -> Option<S> {
-        self.parent[(self.id)(v)]
+    pub fn parent_of(&self, v: Sp::State) -> Option<Sp::State> {
+        self.parent[self.space.index(v)]
     }
 
     /// 始点から v までの最短経路の状態列（両端を含む）。v が未到達なら panic。
-    pub fn restore_path_to(&self, v: S) -> Vec<S> {
+    pub fn restore_path_to(&self, v: Sp::State) -> Vec<Sp::State> {
         let mut path = vec![v];
         let mut cur = v;
         loop {
             let p = self.parent_of(cur).unwrap_or_else(|| {
                 panic!(
-                    "BfsTree::restore_path_to: 未到達の状態 (番号 {})",
-                    (self.id)(v)
+                    "BfsTree::restore_path_to: 未到達の状態 (位置 {})",
+                    self.space.index(v)
                 )
             });
             if p == cur {
@@ -159,5 +149,73 @@ impl<S: Copy + PartialEq, F: Fn(S) -> usize> BfsTree<S, F> {
         }
         path.reverse();
         path
+    }
+
+    /// 始点 `starts` から BFS し、`is_goal` を満たす状態に最初に着いたら、
+    /// 始点からそこまでの最短経路（状態列、両端を含む）を返す。着かなければ None。
+    ///
+    /// `next_states(u)` は、状態 u から 1 歩で行ける状態を返す（訪問済みかどうかは気にしなくてよい）。
+    ///
+    /// ```
+    /// use atcoder_rust::bfs_tree::BfsTree;
+    ///
+    /// // 0 - 1 - 2 - 3 の一本道と、孤立点 4
+    /// let g = vec![vec![1], vec![0, 2], vec![1, 3], vec![2], vec![]];
+    /// let path = BfsTree::new(5).find_path([0], |v| v == 3, |u| g[u].clone());
+    /// assert_eq!(path, Some(vec![0, 1, 2, 3]));
+    /// let none = BfsTree::new(5).find_path([0], |v| v == 4, |u| g[u].clone());
+    /// assert_eq!(none, None);
+    /// ```
+    pub fn find_path<I>(
+        mut self,
+        starts: impl IntoIterator<Item = Sp::State>,
+        mut is_goal: impl FnMut(Sp::State) -> bool,
+        mut next_states: impl FnMut(Sp::State) -> I,
+    ) -> Option<Vec<Sp::State>>
+    where
+        I: IntoIterator<Item = Sp::State>,
+    {
+        for s in starts {
+            self.push_start(s);
+        }
+        while let Some(u) = self.pop_next() {
+            if is_goal(u) {
+                return Some(self.restore_path_to(u));
+            }
+            for v in next_states(u) {
+                self.visit_from_to(u, v);
+            }
+        }
+        None
+    }
+
+    /// 始点 `starts` から到達できる状態をすべて BFS で調べる。
+    /// 終わった後は `dist_from_start` / `restore_path_to` で結果を引ける。
+    ///
+    /// ```
+    /// use atcoder_rust::bfs_tree::BfsTree;
+    ///
+    /// let g = vec![vec![1], vec![0, 2], vec![1, 3], vec![2], vec![]];
+    /// let tree = BfsTree::new(5).explore([0], |u| g[u].clone());
+    /// assert_eq!(tree.dist_from_start(3), Some(3));
+    /// assert_eq!(tree.dist_from_start(4), None);
+    /// ```
+    pub fn explore<I>(
+        mut self,
+        starts: impl IntoIterator<Item = Sp::State>,
+        mut next_states: impl FnMut(Sp::State) -> I,
+    ) -> Self
+    where
+        I: IntoIterator<Item = Sp::State>,
+    {
+        for s in starts {
+            self.push_start(s);
+        }
+        while let Some(u) = self.pop_next() {
+            for v in next_states(u) {
+                self.visit_from_to(u, v);
+            }
+        }
+        self
     }
 }

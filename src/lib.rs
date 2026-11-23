@@ -17,6 +17,7 @@ pub mod math;
 pub mod pair;
 pub mod refops;
 pub mod seq;
+pub mod state_space;
 pub mod string;
 pub mod subset;
 pub mod sumunionfind;
