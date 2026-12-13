@@ -1,9 +1,4 @@
 use crate::cmp::chmin;
-use itertools::Itertools;
-use num::traits::Zero;
-use std::cmp::Reverse;
-use std::collections::{BinaryHeap, VecDeque};
-use std::ops::Add;
 
 /// 無向辺のリストから n 頂点の隣接リストを作る(0-indexed)。各辺を両方向に張る。
 ///
@@ -61,83 +56,6 @@ pub fn build_undirected_weighted_graph<W: Copy>(
         g[b].push((a, w));
     }
     g
-}
-
-/// グラフ `g`(隣接リスト)を `pos` から深さ優先探索し、到達したノードを `visited` に記録する。
-pub fn dfs(g: &Vec<Vec<usize>>, visited: &mut Vec<bool>, pos: usize) {
-    visited[pos] = true;
-    for &e in g[pos].iter() {
-        if !visited[e] {
-            dfs(g, visited, e);
-        }
-    }
-}
-
-/// 重み付きグラフを DFS し、`v0` からの距離を `visited` に記録する。
-///
-/// 呼び出し前に `visited[v0]` を始点の距離(通常 `Some(0)`)で初期化しておくこと。
-pub fn dfsw(g: &Vec<Vec<(usize, i64)>>, visited: &mut Vec<Option<i64>>, v0: usize) {
-    let prev = visited[v0].unwrap();
-
-    for &(v, w) in &g[v0] {
-        if visited[v].is_none() {
-            visited[v] = Some(prev + w);
-            dfsw(g, visited, v);
-        }
-    }
-}
-
-/// 重みなしグラフ `g`(隣接リスト)を `start` から BFS し、各ノードへの最短距離(辺数)を返す。
-/// 到達できないノードは `None`。再帰を使わないので深いグラフでも安全。O(V + E)。
-///
-/// ```
-/// use atcoder_rust::graph::{build_undirected_graph, bfs_dist};
-/// // 0-1-2 が連結、3 は孤立
-/// let g = build_undirected_graph(4, &[(0, 1), (1, 2)]);
-/// assert_eq!(bfs_dist(&g, 0), vec![Some(0), Some(1), Some(2), None]);
-/// ```
-pub fn bfs_dist(g: &[Vec<usize>], start: usize) -> Vec<Option<usize>> {
-    let mut dist = vec![None; g.len()];
-    dist[start] = Some(0);
-    let mut queue = VecDeque::from(vec![start]);
-
-    while let Some(v) = queue.pop_front() {
-        let d = dist[v].unwrap();
-        for &u in &g[v] {
-            if dist[u].is_none() {
-                dist[u] = Some(d + 1);
-                queue.push_back(u);
-            }
-        }
-    }
-    dist
-}
-
-/// 重み付きグラフを BFS し、`queue` を消費しながら各ノードへの距離を `visited` に記録する。
-///
-/// 呼び出し前に始点を `visited`(`Some(0)` など)と `queue` にセットしておくこと。
-pub fn bfsw(
-    g: &Vec<Vec<(usize, i64)>>,
-    visited: &mut Vec<Option<i64>>,
-    queue: &mut VecDeque<usize>,
-) {
-    if queue.is_empty() {
-        return;
-    }
-
-    let current = queue.pop_front().unwrap();
-    let us = g[current]
-        .iter()
-        .filter(|(v, _)| visited[*v].is_none())
-        .collect_vec();
-
-    for (v, w) in us {
-        let d = visited[current].unwrap();
-        visited[*v] = Some(w + d);
-        queue.push_back(*v);
-    }
-
-    bfsw(g, visited, queue);
 }
 
 /// 木 `g`(隣接リスト)を `root` から辿り、行きがけ順 `order` と親配列 `parent` を返す。
@@ -222,7 +140,7 @@ pub fn tree_dp<T>(
 
 /// 木 `g` の直径(最も離れた 2 頂点間の辺数)と、その両端の頂点を返す。O(N)。
 ///
-/// 適当な頂点から最遠の頂点 a を取り、a から最遠の頂点 b を取る 2 回 BFS。
+/// 適当な頂点から最遠の頂点 a を取り、a から最遠の頂点 b を取る（2 回の木の走査）。
 /// `g` は木(連結・閉路なし)であること。
 ///
 /// ```
@@ -233,52 +151,22 @@ pub fn tree_dp<T>(
 /// assert_eq!(d, 2);
 /// ```
 pub fn tree_diameter(g: &[Vec<usize>]) -> (usize, (usize, usize)) {
+    // start を根にした深さ（辺数）が最大の (深さ, 頂点)
     let farthest = |start: usize| -> (usize, usize) {
-        bfs_dist(g, start)
+        let (order, parent) = tree_order(g, start);
+        let mut depth = vec![0; g.len()];
+        for &v in &order[1..] {
+            depth[v] = depth[parent[v]] + 1;
+        }
+        order
             .into_iter()
-            .enumerate()
-            .filter_map(|(v, d)| d.map(|d| (d, v)))
+            .map(|v| (depth[v], v))
             .max()
-            .expect("tree_diameter: 空グラフには直径がない")
+            .expect("tree_diameter: tree_order は根を必ず含む")
     };
     let (_, a) = farthest(0);
     let (d, b) = farthest(a);
     (d, (a, b))
-}
-
-/// 始点 `start` から各ノードへの最短距離を返す(ダイクストラ法、O((V + E) log V))。
-/// 到達できないノードは `None`。辺の重みは非負であること。
-///
-/// ```
-/// use atcoder_rust::graph::{build_undirected_weighted_graph, dijkstra};
-/// // 0 -1- 1 -2- 2、0-2 に直通辺(10)あり。孤立点 3 は到達不能。
-/// let g = build_undirected_weighted_graph(4, &[(0, 1, 1), (1, 2, 2), (0, 2, 10)]);
-/// assert_eq!(dijkstra(&g, 0), vec![Some(0), Some(1), Some(3), None]);
-/// ```
-pub fn dijkstra<W: Copy + Ord + Add<Output = W> + Zero>(
-    g: &[Vec<(usize, W)>],
-    start: usize,
-) -> Vec<Option<W>> {
-    let mut dist = vec![None; g.len()];
-    dist[start] = Some(W::zero());
-    // (距離, 頂点) を距離の小さい順に取り出す
-    let mut heap = BinaryHeap::from(vec![Reverse((W::zero(), start))]);
-
-    while let Some(Reverse((d, v))) = heap.pop() {
-        // 既により短い距離で確定済みなら、古い要素なので捨てる
-        if dist[v].is_some_and(|best| best < d) {
-            continue;
-        }
-        for &(u, w) in &g[v] {
-            let nd = d + w;
-            // Option の derive Ord は None < Some なので chmin は使えない
-            if dist[u].is_none_or(|best| nd < best) {
-                dist[u] = Some(nd);
-                heap.push(Reverse((nd, u)));
-            }
-        }
-    }
-    dist
 }
 
 /// 全点対間最短距離を隣接行列上で in-place に求める(ワーシャル・フロイド法、O(V^3))。
@@ -315,64 +203,18 @@ pub fn warshall_floyd(d: &mut [Vec<i64>]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rstest::rstest;
-
-    #[test]
-    fn dfs_visits_connected_component() {
-        // 0-1-2 が連結、3 は孤立
-        let g = build_undirected_graph(4, &[(0, 1), (1, 2)]);
-        let mut visited = vec![false; 4];
-        dfs(&g, &mut visited, 0);
-        assert_eq!(visited, vec![true, true, true, false]);
-    }
-
-    #[test]
-    fn dfsw_accumulates_weights() {
-        // 0 --2--> 1 --3--> 2
-        let g = vec![vec![(1, 2i64)], vec![(2, 3)], vec![]];
-        let mut visited = vec![None; 3];
-        visited[0] = Some(0);
-        dfsw(&g, &mut visited, 0);
-        assert_eq!(visited, vec![Some(0), Some(2), Some(5)]);
-    }
-
-    #[test]
-    fn bfsw_accumulates_weights() {
-        let g = vec![vec![(1, 2i64), (2, 4)], vec![(3, 1)], vec![], vec![]];
-        let mut visited = vec![None; 4];
-        visited[0] = Some(0);
-        let mut queue = VecDeque::from(vec![0]);
-        bfsw(&g, &mut visited, &mut queue);
-        assert_eq!(visited, vec![Some(0), Some(2), Some(4), Some(3)]);
-    }
-
-    #[test]
-    fn bfs_dist_unweighted_shortest_edges() {
-        // 0-1, 0-2, 1-3, 2-3 （3 へは 2 通りあるが最短は 2 辺）、4 は孤立
-        let g = build_undirected_graph(5, &[(0, 1), (0, 2), (1, 3), (2, 3)]);
-        assert_eq!(
-            bfs_dist(&g, 0),
-            vec![Some(0), Some(1), Some(1), Some(2), None]
-        );
-    }
-
-    #[test]
-    fn bfs_dist_deep_path_no_stack_overflow() {
-        // 10^5 頂点のパスでも落ちない
-        let n = 100_000;
-        let edges: Vec<(usize, usize)> = (0..n - 1).map(|i| (i, i + 1)).collect();
-        let g = build_undirected_graph(n, &edges);
-        assert_eq!(bfs_dist(&g, 0)[n - 1], Some(n - 1));
-    }
 
     // 直径の端点が根 0 と一致しない木でも、2 回 BFS で正しく取れる
     #[test]
-    fn tree_diameter_two_bfs() {
+    fn tree_diameter_two_passes() {
         // 木: 0-1, 1-2, 2-3, 2-4 （直径は 0-1-2-3 の 3 辺）
         let g = build_undirected_graph(5, &[(0, 1), (1, 2), (2, 3), (2, 4)]);
         let (d, (a, b)) = tree_diameter(&g);
         assert_eq!(d, 3);
-        assert_eq!(bfs_dist(&g, a)[b], Some(3));
+        // 直径は 0-1-2-3 と 0-1-2-4 の 2 通り
+        let mut ends = [a, b];
+        ends.sort();
+        assert!(ends == [0, 3] || ends == [0, 4], "ends = {ends:?}");
     }
 
     #[test]
@@ -442,41 +284,6 @@ mod tests {
         let g = build_undirected_graph(n, &edges);
         let size = tree_dp(&g, 0, |_| 1usize, |&acc, _, &child, _| acc + child);
         assert_eq!(size[0], n);
-    }
-
-    // 重み付き有向グラフ上の dijkstra
-    #[rstest]
-    #[case(0, vec![Some(0), Some(1), Some(3), Some(4)])]
-    #[case(1, vec![None, Some(0), Some(2), Some(3)])]
-    fn dijkstra_shortest_paths(#[case] start: usize, #[case] expected: Vec<Option<i64>>) {
-        // 0->1(1), 1->2(2), 2->3(1), 0->2(5)
-        let g = vec![vec![(1, 1i64), (2, 5)], vec![(2, 2)], vec![(3, 1)], vec![]];
-        assert_eq!(dijkstra(&g, start), expected);
-    }
-
-    // 無向グラフでは辺が両方向に張られ、迂回のほうが安い経路も拾える
-    #[test]
-    fn dijkstra_on_undirected_graph() {
-        // 0-1(1), 1-2(2), 0-2(10) + 孤立点 3
-        let g = build_undirected_weighted_graph(4, &[(0, 1, 1), (1, 2, 2), (0, 2, 10)]);
-        assert_eq!(dijkstra(&g, 0), vec![Some(0), Some(1), Some(3), None]);
-        assert_eq!(dijkstra(&g, 2), vec![Some(3), Some(2), Some(0), None]);
-    }
-
-    // i64 以外の重み型でも型推論だけで通る（u32 なら隣接リストのメモリが半分）
-    #[test]
-    fn dijkstra_works_with_u32_weights() {
-        let g = build_undirected_weighted_graph(4, &[(0, 1, 1u32), (1, 2, 2), (0, 2, 10)]);
-        assert_eq!(dijkstra(&g, 0), vec![Some(0), Some(1), Some(3), None]);
-    }
-
-    // 10^5 頂点のパスでも二分ヒープ版なら間に合い、距離も溢れない
-    #[test]
-    fn dijkstra_large_path_graph() {
-        let n = 100_000;
-        let edges: Vec<(usize, usize, i64)> = (0..n - 1).map(|i| (i, i + 1, 10_000)).collect();
-        let g = build_undirected_weighted_graph(n, &edges);
-        assert_eq!(dijkstra(&g, 0)[n - 1], Some((n as i64 - 1) * 10_000));
     }
 
     // 直通辺より迂回のほうが安いケースと、到達不能(MAX)が残るケース
