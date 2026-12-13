@@ -11,11 +11,20 @@ AtCoder 用の Rust 競技プログラミング環境。自作ライブラリを
 
 ### Nix + direnv で環境構築
 
-コンテスト用ルートディレクトリ（各タスクを作る場所）に、このテンプレートの flake を直接使う `.envrc` を置いて direnv を許可する:
+コンテスト用ルートディレクトリ（各タスクを作る場所）に、このテンプレートの flake を直接使う `.envrc` を置いて direnv を許可する。
+
+あらかじめ、テンプレートの場所を環境変数 `ATCODER_RUST_TEMPLATE` に入れておく（`~/.zshenv` など、公開しないファイルに書く。シェルの起動のたびに acc を呼ばないよう、絶対パスで書く）:
+
+```sh
+# acc config-dir が表示するディレクトリの下の atcoder-rust を書く
+export ATCODER_RUST_TEMPLATE="<acc config-dir の出力>/atcoder-rust"
+```
+
+そのうえで:
 
 ```sh
 cat > ~/dev/atcoder/atcoder-rust/.envrc <<'ENVRC'   # ルートは例
-use flake $ATCODER_RUST_TEMPLATE
+use flake "$ATCODER_RUST_TEMPLATE"
 source_env_if_exists .envrc.local
 ENVRC
 direnv allow ~/dev/atcoder/atcoder-rust

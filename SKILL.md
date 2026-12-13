@@ -14,7 +14,7 @@ description: Rust で AtCoder の競技プログラミング問題を解くと�
 ## 0. 問題ディレクトリと template の場所
 
 - 問題ディレクトリは `~/dev/atcoder/atcoder-rust/<コンテストID>/<問題ラベル>`（例: ABC453 D → `~/dev/atcoder/atcoder-rust/abc453/d`）。`~/dev/atcoder/atcoder-rust` で `acc new <コンテストID> --template atcoder-rust` を実行すると、template をコピーして作られる。
-- template（共通ライブラリの原本、git 管理）は `$ATCODER_RUST_TEMPLATE`。
+- template（共通ライブラリの原本、git 管理）は環境変数 `$ATCODER_RUST_TEMPLATE` の場所（`echo $ATCODER_RUST_TEMPLATE` で確かめる。未設定なら `acc config-dir` の下の `atcoder-rust`）。
 - 会話を始めたディレクトリが別の場所（Haskell の問題ディレクトリなど）でも、**まず問題ディレクトリを探して読む**。存在しなければ、template を使わない単独のコードを書き始めず、ユーザーに `acc new <コンテストID> --template atcoder-rust` で作ってもらうよう頼む。
 
 ---
@@ -221,7 +221,7 @@ fn solve(n: usize, cannons: Vec<(usize, usize)>) -> u64 {
   - 素朴解が書けない・遅すぎる問題では、問題の構造から導ける性質（単調性、対称性、答えの範囲、入力の並べ替えで答えが変わらない など）を書く。素朴解がある場合も、こうした性質を追加してよい。
   - 各性質には、何を確かめているかを `///` で一言添える。
   - 提示する前に、実際に流して通ることを確かめる（解答をファイルに書かない場合は `src/bin/` の一時ファイルで流し、終わったら消す）。わざとバグを入れたときに反例が出るかも確かめ、縮小された最小の反例は解説に使ってよい。
-- **template への関数追加は再利用性を確かめてから行う。** 「問題に依存しない」だけでは追加の理由にならない。template（`acc config-dir` 配下の `atcoder-rust/src/`）が無闇に膨らむのを避けるため、次の**すべて**を満たす場合に限り追加を検討する:
+- **template への関数追加は再利用性を確かめてから行う。** 「問題に依存しない」だけでは追加の理由にならない。template（`$ATCODER_RUST_TEMPLATE/src/`）が無闇に膨らむのを避けるため、次の**すべて**を満たす場合に限り追加を検討する:
   - **他の問題でも使える**: 今回の問題以外に、そのまま（引数を変えるだけで）使える問題を具体的に挙げられる（目安 2 問以上）。「最終値だけ返す」「クエリ 1 回だけ」のように、今回の問題に合わせて用途を狭めた形になっていない。
   - **自力で書くと手間がかかる、またはバグりやすい**: 数行で書けて間違えようのない処理は、毎回 `main.rs` に書けば十分なので追加しない。
   - **既存のもので代替できない**: `src/` の既存モジュールと、標準ライブラリ・外部 crate（`itertools` / `ac-library-rs` / `pathfinding` など）に同等品がない。
