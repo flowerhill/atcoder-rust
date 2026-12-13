@@ -15,8 +15,13 @@ permutohedron = "0.2.4"
 indexing = "0.4.1"
 superslice = "1.0.0"
 petgraph = "0.6.5"
+rustc-hash = "1.1.0"
+ordered-float = "=3.7.0"
+memoise = "0.3.2"
+counter = "0.5.7"
 rstest = "0.26.1"
 
 # テスト専用（提出ファイルには載らない）
 [dev-dependencies]
 quickcheck = "1.0.3"
+proptest = "1"
