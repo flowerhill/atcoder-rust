@@ -6,6 +6,7 @@
 //!
 //! 用意してある状態空間:
 //! - `usize`: 頂点 0..n のグラフ。`BfsTree::new(n)` と書ける。
+//! - `GridStates`: グリッドのマス (行, 列)。`BfsTree::on_grid(h, w)` と書ける。
 //! - `dir4::GridDirStates`: グリッドの (行, 列, 直前の向き)。
 
 /// 状態の集まり。状態の型と、状態を 0..len の位置に対応させる方法を決める。
@@ -46,5 +47,50 @@ impl StateSpace for usize {
             "StateSpace for usize: 範囲外の頂点 v = {v}, 頂点数 = {self}"
         );
         v
+    }
+}
+
+/// グリッド h 行 × w 列のマス。状態 = (行, 列)。
+///
+/// 状態を (r, c) のまま扱えるので、探索のたびに通し番号 r * w + c と
+/// 行き来しなくてよい。向きも状態に含めるなら `dir4::GridDirStates`。
+///
+/// ```
+/// use atcoder_rust::state_space::{GridStates, StateSpace};
+///
+/// let space = GridStates::new(2, 3);
+/// assert_eq!(space.len(), 6);
+/// // 行優先: (0, 2) の次が (1, 0)
+/// assert_eq!(space.index((0, 2)), 2);
+/// assert_eq!(space.index((1, 0)), 3);
+/// ```
+pub struct GridStates {
+    h: usize,
+    w: usize,
+}
+
+impl GridStates {
+    pub fn new(h: usize, w: usize) -> Self {
+        Self { h, w }
+    }
+}
+
+impl StateSpace for GridStates {
+    type State = (usize, usize);
+
+    /// 状態の総数 h * w。
+    fn len(&self) -> usize {
+        self.h * self.w
+    }
+
+    /// 行優先の通し番号 r * w + c。
+    fn index(&self, (r, c): (usize, usize)) -> usize {
+        debug_assert!(
+            r < self.h && c < self.w,
+            "GridStates::index: 盤外のマス (r, c) = ({r}, {c}), 盤面 = {}x{}",
+            self.h,
+            self.w
+        );
+        r * self.w + c
     }
 }

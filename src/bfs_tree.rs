@@ -8,9 +8,10 @@
 //!
 //! 何を状態にするかは、生成時に渡す状態空間（`StateSpace`）で決まる:
 //! - `BfsTree::new(n)`: 頂点 0..n のグラフ
+//! - `BfsTree::on_grid(h, w)`: グリッドのマス (行, 列)
 //! - `BfsTree::on_grid_with_dir(h, w)`: グリッドの (行, 列, 直前の向き)
 
-use crate::state_space::StateSpace;
+use crate::state_space::{GridStates, StateSpace};
 use std::collections::VecDeque;
 
 /// BFS のキューと、探索で得られる BFS 木（各状態の親と距離）。
@@ -217,5 +218,28 @@ impl<Sp: StateSpace> BfsTree<Sp> {
             }
         }
         self
+    }
+}
+
+impl BfsTree<GridStates> {
+    /// グリッド h 行 × w 列のマス (行, 列) を状態にした BFS。
+    /// `BfsTree::new(GridStates::new(h, w))` の近道。
+    ///
+    /// ```
+    /// use atcoder_rust::bfs_tree::BfsTree;
+    ///
+    /// // 3x3 の盤面で (0, 1) から (2, 2) へ。状態は (r, c) のまま扱える
+    /// let s = ["#.#", "...", ".#."].map(|r| r.chars().collect::<Vec<_>>());
+    /// let next = |(r, c): (usize, usize)| {
+    ///     [(r.wrapping_sub(1), c), (r + 1, c), (r, c.wrapping_sub(1)), (r, c + 1)]
+    ///         .into_iter()
+    ///         .filter(|&(nr, nc)| nr < 3 && nc < 3 && s[nr][nc] != '#')
+    ///         .collect::<Vec<_>>()
+    /// };
+    /// let path = BfsTree::on_grid(3, 3).find_path([(0, 1)], |p| p == (2, 2), next);
+    /// assert_eq!(path, Some(vec![(0, 1), (1, 1), (1, 2), (2, 2)]));
+    /// ```
+    pub fn on_grid(h: usize, w: usize) -> Self {
+        BfsTree::new(GridStates::new(h, w))
     }
 }

@@ -1,4 +1,20 @@
 //! いもす法（区間・矩形への一括加算）。
+//!
+//! 値の型は `T: Copy + Signed + AddAssign + SubAssign` で汎用化してある。
+//! `i64` / `i128` / `f64` など符号付きの型で使える。
+//!
+//! いもす法は区間の右端に `-v` を書き込むので、符号なし型では途中の差分が
+//! 負になり桁借りする（debug ビルドで panic する）。`Signed` を要求することで、
+//! `u32` などを渡した時点でコンパイルエラーにしている。
+//! 境界に `crate::math::Integer` を使わないのは、バンドラがモジュール依存を
+//! 辿って math.rs ごと提出ファイルに載ってしまうため。
+//!
+//! 加算値をリテラルだけで渡すと整数リテラルのフォールバックで `i32` になる。
+//! `i64` が欲しいときは `1i64` と書くか、戻り値を `let v: Vec<i64> = ...` で受ける
+//! （クエリの値が `input!` 由来なら型が決まるので気にしなくてよい）。
+
+use num::Signed;
+use std::ops::{AddAssign, SubAssign};
 
 /// 1 次元いもす法: 閉区間 `[l, r]` への加算クエリをまとめて処理し、
 /// 長さ `n` の各点の合計値を返す。`O(クエリ数 + n)`。
@@ -18,15 +34,18 @@
 /// let empty: [(usize, usize, i64); 0] = [];
 /// assert_eq!(imos_1d(4, empty), vec![0, 0, 0, 0]);
 /// ```
-pub fn imos_1d(n: usize, queries: impl IntoIterator<Item = (usize, usize, i64)>) -> Vec<i64> {
+pub fn imos_1d<T: Copy + Signed + AddAssign + SubAssign>(
+    n: usize,
+    queries: impl IntoIterator<Item = (usize, usize, T)>,
+) -> Vec<T> {
     // 閉区間なので r+1 に打ち消しを書ける余白を取る
-    let mut acc = vec![0i64; n + 1];
+    let mut acc = vec![T::zero(); n + 1];
     for (l, r, v) in queries {
         acc[l] += v;
         acc[r + 1] -= v;
     }
 
-    let mut sum = 0;
+    let mut sum = T::zero();
     for x in acc.iter_mut() {
         sum += *x;
         *x = sum;
@@ -50,20 +69,20 @@ pub fn imos_1d(n: usize, queries: impl IntoIterator<Item = (usize, usize, i64)>)
 /// imos.add_rect_inclusive((1, 1), (2, 2), 1); // 閉矩形 [1, 2] x [1, 2]（同じ範囲）
 /// assert_eq!(imos.build(), vec![vec![1, 1, 0], vec![1, 2, 1], vec![0, 1, 1]]);
 /// ```
-pub struct Imos2D {
+pub struct Imos2D<T> {
     h: usize,
     w: usize,
-    diff: Vec<Vec<i64>>,
+    diff: Vec<Vec<T>>,
 }
 
-impl Imos2D {
+impl<T: Copy + Signed + AddAssign + SubAssign> Imos2D<T> {
     /// `h × w` のグリッドへの矩形加算を受け付ける状態を作る。
     pub fn new(h: usize, w: usize) -> Self {
         // 右端・下端の 1 つ外側に打ち消しを書ける余白を取る
         Self {
             h,
             w,
-            diff: vec![vec![0i64; w + 1]; h + 1],
+            diff: vec![vec![T::zero(); w + 1]; h + 1],
         }
     }
 
@@ -71,7 +90,7 @@ impl Imos2D {
     ///
     /// `r1 <= r2 <= h`, `c1 <= c2 <= w` であること。
     /// `r1 == r2` や `c1 == c2`（幅・高さ 0）は「何も加算しない」として扱う。
-    pub fn add_rect(&mut self, (r1, c1): (usize, usize), (r2, c2): (usize, usize), v: i64) {
+    pub fn add_rect(&mut self, (r1, c1): (usize, usize), (r2, c2): (usize, usize), v: T) {
         debug_assert!(
             r1 <= r2 && r2 <= self.h && c1 <= c2 && c2 <= self.w,
             "Imos2D::add_rect: 矩形が範囲外 (r1, c1) = {:?}, (r2, c2) = {:?}, h = {}, w = {}",
@@ -94,18 +113,18 @@ impl Imos2D {
         &mut self,
         (r1, c1): (usize, usize),
         (r2, c2): (usize, usize),
-        v: i64,
+        v: T,
     ) {
         self.add_rect((r1, c1), (r2 + 1, c2 + 1), v);
     }
 
     /// 累積和を取り、`h × w` の各セルの合計値を返す。`O(h * w)`。
-    pub fn build(self) -> Vec<Vec<i64>> {
+    pub fn build(self) -> Vec<Vec<T>> {
         let Self { h, w, mut diff } = self;
 
         // 横方向の累積和
         for row in diff.iter_mut() {
-            let mut sum = 0;
+            let mut sum = T::zero();
             for x in row.iter_mut() {
                 sum += *x;
                 *x = sum;
@@ -146,11 +165,11 @@ impl Imos2D {
 /// let grid = imos_2d(2, 2, [((0, 0), (1, 1), 5), ((1, 1), (1, 1), -2)]);
 /// assert_eq!(grid, vec![vec![5, 5], vec![5, 3]]);
 /// ```
-pub fn imos_2d(
+pub fn imos_2d<T: Copy + Signed + AddAssign + SubAssign>(
     h: usize,
     w: usize,
-    queries: impl IntoIterator<Item = ((usize, usize), (usize, usize), i64)>,
-) -> Vec<Vec<i64>> {
+    queries: impl IntoIterator<Item = ((usize, usize), (usize, usize), T)>,
+) -> Vec<Vec<T>> {
     let mut imos = Imos2D::new(h, w);
     for (top_left, bottom_right, v) in queries {
         imos.add_rect_inclusive(top_left, bottom_right, v);
@@ -177,11 +196,11 @@ pub fn imos_2d(
 /// let grid = imos_2d_half_open(2, 2, [((0, 0), (2, 0), 1)]);
 /// assert_eq!(grid, vec![vec![0, 0], vec![0, 0]]);
 /// ```
-pub fn imos_2d_half_open(
+pub fn imos_2d_half_open<T: Copy + Signed + AddAssign + SubAssign>(
     h: usize,
     w: usize,
-    queries: impl IntoIterator<Item = ((usize, usize), (usize, usize), i64)>,
-) -> Vec<Vec<i64>> {
+    queries: impl IntoIterator<Item = ((usize, usize), (usize, usize), T)>,
+) -> Vec<Vec<T>> {
     let mut imos = Imos2D::new(h, w);
     for (start, end, v) in queries {
         imos.add_rect(start, end, v);

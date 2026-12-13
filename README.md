@@ -29,14 +29,14 @@ src/
 ├── bin/
 │   └── bundle.rs    # 提出用バンドラ
 │
-├── bfs_tree.rs      # 経路復元つき BFS（BfsTree: 状態空間 generic。丸ごと任せる find_path・explore / 部品の push_start・pop_next・visit_from_to・dist_from_start・parent_of・restore_path_to）
+├── bfs_tree.rs      # 経路復元つき BFS（BfsTree: 状態空間 generic。グリッドのマスなら on_grid(h, w)。丸ごと任せる find_path・explore / 部品の push_start・pop_next・visit_from_to・dist_from_start・parent_of・restore_path_to）
 ├── bsearch.rs       # 二分探索 / lower_bound / upper_bound / 4 方向の境界（Bound: bound_ge・bound_gt・bound_lt・bound_le）/ 前後の要素（neighbors）
 ├── cmp.rs           # chmax / chmin
-├── cumsum.rs        # 累積和（cumsum）/ 区間和の取り出し（range_sum）
+├── cumsum.rs        # 累積和（cumsum）/ 区間和の取り出し（range_sum）/ 2 次元累積和（cumsum_2d・条件を 0/1 で載せる cumsum_2d_from_fn）/ 矩形和の取り出し（rect_sum・rect_sum_inclusive）
 ├── dir4.rs          # 上下左右の向き（Dir4 enum: ALL・step・to_char / from_char・opposite・delta・index）/ (行, 列, 直前の向き) の状態空間（GridDirStates）/ その BFS の近道（BfsTree::on_grid_with_dir）
 ├── graph.rs         # 隣接リスト構築（build_undirected_graph・build_undirected_weighted_graph）/ dfs / bfs（bfs_dist）/ ダイクストラ（dijkstra: 二分ヒープ・重み型 generic）/ ワーシャル・フロイド（warshall_floyd）/ 部分木サイズ（subtree_sizes）/ 木 DP（tree_order・tree_dp）/ 木の直径（tree_diameter）
 ├── grid.rs          # グリッド用の方向定数（DIRS4 / DIRS8）/ 盤面（Grid: (r,c) 添字・通し番号 index/coord・4 近傍 neighbors4）/ 目印のマスを探す（find_cell）/ 転置（transpose）
-├── imos.rs          # いもす法（1 次元 imos_1d / 2 次元 imos_2d（閉矩形）・imos_2d_half_open（半開矩形）・逐次加算用の Imos2D）
+├── imos.rs          # いもす法（1 次元 imos_1d / 2 次元 imos_2d（閉矩形）・imos_2d_half_open（半開矩形）・逐次加算用の Imos2D）。値の型は符号付き（i64 / i128 / f64 など）で generic
 ├── io.rs            # 出力ヘルパ（yn / print_lines / タプルの出力 format_tuples・print_tuples / format_grid・print_grid）
 ├── lazyseg.rs       # 遅延セグメント木（ac-library-rs の LazySegtree）用の作用（区間 chmax + 区間 max: ChmaxMax）
 ├── lis.rs           # 最長増加部分列（各位置で終わる LIS 長: lis_lengths / 1 本の復元（添字）: lis_indices。Reverse / (x, i) で包んで減少・広義にも使う）
@@ -44,8 +44,8 @@ src/
 ├── pair.rs          # Pair<T>（成分ごとの加減算）
 ├── refops.rs        # 値渡しの演算子 impl から参照版（&T op U など）を生やすマクロ
 ├── seq.rs           # 部分列判定 / 辞書順最小の部分列（smallest_subsequence）/ 順列列挙 / 連長圧縮（run_length）
-├── state_space.rs   # 探索の状態空間トレイト（StateSpace: 状態の型・総数 len・配列上の位置 index。usize に実装済み）
-├── string.rs        # 回文判定など
+├── state_space.rs   # 探索の状態空間トレイト（StateSpace: 状態の型・総数 len・配列上の位置 index。usize と、グリッドのマス (r, c) の GridStates に実装済み）
+├── string.rs        # 回文判定など / 英小文字を 0..26 に写す（char_to_index）
 ├── subset.rs        # 部分集合の列挙（半分全列挙の下ごしらえ: subset_sums_by_count）
 ├── sumunionfind.rs  # 和の制約 x_a + x_b = c 用の符号付き Union-Find（SumUnionFind）
 ├── unionfind.rs     # Union-Find
