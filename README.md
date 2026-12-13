@@ -24,11 +24,13 @@ export ATCODER_RUST_TEMPLATE="<acc config-dir の出力>/atcoder-rust"
 
 ```sh
 cat > ~/dev/atcoder/atcoder-rust/.envrc <<'ENVRC'   # ルートは例
-use flake "$ATCODER_RUST_TEMPLATE"
+use flake "${ATCODER_RUST_TEMPLATE:?ATCODER_RUST_TEMPLATE が未設定です（~/.zshenv で設定する）}"
 source_env_if_exists .envrc.local
 ENVRC
 direnv allow ~/dev/atcoder/atcoder-rust
 ```
+
+変数が未設定なら、`.envrc` はメッセージを出して止まる（別の場所を代わりに使うことはしない）。GUI から起動したエディタは `~/.zshenv` を読まないことがあるので、変数を足したらエディタ側にも取り込む（Doom Emacs なら `doom env` を実行して再起動する）。
 
 `flake.nix` をルートへコピーしないこと。Nix は flake を評価する前に flake のあるディレクトリを `/nix/store` にコピーし、git 管理外のディレクトリでは中身すべて（各タスクの `target/` を含む）が対象になる。テンプレートは git 管理なので、追跡しているファイルだけで済む。flake の変更もテンプレート 1 か所で全タスクに反映される。
 
