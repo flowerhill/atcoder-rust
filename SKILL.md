@@ -13,7 +13,7 @@ description: Rust で AtCoder の競技プログラミング問題を解くと�
 
 ## 0. 問題ディレクトリと template の場所
 
-- 問題ディレクトリは `~/dev/atcoder/atcoder-rust/<コンテストID>/<問題ラベル>`（例: ABC453 D → `~/dev/atcoder/atcoder-rust/abc453/d`）。`~/dev/atcoder/atcoder-rust` で `acc new <コンテストID> --template atcoder-rust` を実行すると、template をコピーして作られる。
+- 問題ディレクトリは `$ATCODER_RUST_ROOT/<コンテストID>/<問題ラベル>`（例: ABC453 D → `$ATCODER_RUST_ROOT/abc453/d`）。`$ATCODER_RUST_ROOT` で `acc new <コンテストID> --template atcoder-rust` を実行すると、template をコピーして作られる。場所は `echo $ATCODER_RUST_ROOT` で確かめる。
 - template（共通ライブラリの原本、git 管理）は環境変数 `$ATCODER_RUST_TEMPLATE` の場所（`echo $ATCODER_RUST_TEMPLATE` で確かめる。未設定なら `acc config-dir` の下の `atcoder-rust`）。
 - 会話を始めたディレクトリが別の場所（Haskell の問題ディレクトリなど）でも、**まず問題ディレクトリを探して読む**。存在しなければ、template を使わない単独のコードを書き始めず、ユーザーに `acc new <コンテストID> --template atcoder-rust` で作ってもらうよう頼む。
 

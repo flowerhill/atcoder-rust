@@ -13,21 +13,22 @@ AtCoder 用の Rust 競技プログラミング環境。自作ライブラリを
 
 コンテスト用ルートディレクトリ（各タスクを作る場所）に、このテンプレートの flake を直接使う `.envrc` を置いて direnv を許可する。
 
-あらかじめ、テンプレートの場所を環境変数 `ATCODER_RUST_TEMPLATE` に入れておく（`~/.zshenv` など、公開しないファイルに書く。シェルの起動のたびに acc を呼ばないよう、絶対パスで書く）:
+あらかじめ、テンプレートの場所を環境変数 `ATCODER_RUST_TEMPLATE` に、コンテスト用ルートの場所を `ATCODER_RUST_ROOT` に入れておく（`~/.zshenv` など、公開しないファイルに書く。シェルの起動のたびに acc を呼ばないよう、絶対パスで書く）:
 
 ```sh
 # acc config-dir が表示するディレクトリの下の atcoder-rust を書く
 export ATCODER_RUST_TEMPLATE="<acc config-dir の出力>/atcoder-rust"
+export ATCODER_RUST_ROOT="<コンテスト用ルート>"
 ```
 
 そのうえで:
 
 ```sh
-cat > ~/dev/atcoder/atcoder-rust/.envrc <<'ENVRC'   # ルートは例
+cat > "$ATCODER_RUST_ROOT/.envrc" <<'ENVRC'
 use flake "${ATCODER_RUST_TEMPLATE:?ATCODER_RUST_TEMPLATE が未設定です（~/.zshenv で設定する）}"
 source_env_if_exists .envrc.local
 ENVRC
-direnv allow ~/dev/atcoder/atcoder-rust
+direnv allow "$ATCODER_RUST_ROOT"
 ```
 
 変数が未設定なら、`.envrc` はメッセージを出して止まる（別の場所を代わりに使うことはしない）。GUI から起動したエディタは `~/.zshenv` を読まないことがあるので、変数を足したらエディタ側にも取り込む（Doom Emacs なら `doom env` を実行して再起動する）。
@@ -164,7 +165,7 @@ make prove   # extract（翻訳）→ proof-init（依存の用意）→ lake bu
 | `proof/Proof/Util.lean` | 問題によらない補題（仕様から `solve n = ok v` を取り出す `eq_ok_of_spec`、具体値で評価するための `add_eval` / `push_eval` など） |
 | `proof/Proof.lean` | `#print axioms` で、`sorry` や中身の無い axiom に頼っていないかを確認する |
 
-- Charon / Aeneas は `AENEAS_ENV`（既定 `~/dev/rust_pj/aeneas`）の flake の devShell から使う。
+- Charon / Aeneas は 環境変数 `AENEAS_ENV`（aeneas の flake のディレクトリ。`~/.zshenv` など公開しないファイルで設定する。未設定なら `make extract` などは止まる）の flake の devShell から使う。
   macOS では upstream の charon がテスト工程で落ちるので、その flake でテストを外している。
 - Lean の依存（aeneas + Mathlib、約 7.6GB）は `LEAN_CACHE`（既定 `$(AENEAS_ENV)/lean/.lake/packages`）の
   ビルド済みのものを `cp -c`（APFS クローン）で各タスクに複製する。キャッシュが無ければ `lake update` で取得する。

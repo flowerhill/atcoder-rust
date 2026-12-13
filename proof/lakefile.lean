@@ -1,7 +1,7 @@
 import Lake
 open Lake DSL
 
--- ~/dev/rust_pj/aeneas（AENEAS_ENV）の flake.lock にある aeneas と同じリビジョンに揃えること
+-- AENEAS_ENV（aeneas の flake のディレクトリ）の flake.lock にある aeneas と同じリビジョンに揃えること
 -- （aeneas が生成する Lean コードとライブラリの版がずれると壊れる）
 require aeneas from git
   "https://github.com/AeneasVerif/aeneas.git" @ "e62dd83d133d9043e7d3628096838b7430f36565" / "backends/lean"

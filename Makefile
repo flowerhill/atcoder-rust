@@ -47,20 +47,25 @@ submit-force: bundle
 # --- 形式証明（Aeneas + Lean）---
 # main.rs の solve を Charon → Aeneas で Lean に翻訳し、proof/ の証明を lake で検査する。
 # Charon / Aeneas は AENEAS_ENV の flake の devShell から使う。
-AENEAS_ENV ?= $(HOME)/dev/rust_pj/aeneas
+# 場所は公開しないファイル（~/.zshenv など）で環境変数 AENEAS_ENV に設定する。
+# 未設定なら、形式証明のターゲットだけがメッセージを出して止まる。
 # 依存パッケージ（aeneas + Mathlib, 約 7.6GB）の置き場。lakefile と同じ aeneas リビジョンで
 # ビルド済みのものをタスクごとに APFS クローン（cp -c）するので、容量も時間もほぼかからない。
 LEAN_CACHE ?= $(AENEAS_ENV)/lean/.lake/packages
 
+# AENEAS_ENV が未設定なら止める（extract / proof-init の前提）
+require-aeneas-env:
+	@test -n "$(AENEAS_ENV)" || { echo "AENEAS_ENV が未設定です（aeneas の flake のディレクトリを ~/.zshenv などで設定する）"; exit 1; }
+
 # solve を Lean に翻訳して proof/Solution.lean を作り直す
-extract:
+extract: require-aeneas-env
 	nix develop $(AENEAS_ENV) --command bash -c '\
 	  charon cargo --preset aeneas --start-from-if-exists "crate::solve" \
 	    --dest-file proof/solution.llbc -- --bin $(BIN) && \
 	  aeneas -backend lean -dest proof proof/solution.llbc'
 
 # proof/.lake/packages が無ければ用意する（キャッシュがあればクローン、無ければ取得）
-proof-init:
+proof-init: require-aeneas-env
 	@if [ ! -d proof/.lake/packages ]; then \
 	  if [ -d "$(LEAN_CACHE)/mathlib" ]; then \
 	    echo "proof-init: $(LEAN_CACHE) をクローン"; \
@@ -95,4 +100,4 @@ help:
 	@echo "make prove         - extract → proof-init → Lean の証明を検査"
 	@echo "make clean         - submit.rs と target を削除"
 
-.PHONY: ut unit unit-all test bundle verify-bundle tb test-bundle submit submit-force extract proof-init prove clean help
+.PHONY: ut unit unit-all test bundle verify-bundle tb test-bundle submit submit-force extract proof-init prove clean help require-aeneas-env
