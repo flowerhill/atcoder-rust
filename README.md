@@ -34,7 +34,7 @@ src/
 ├── cmp.rs           # chmax / chmin
 ├── cumsum.rs        # 累積和（cumsum）/ 区間和の取り出し（range_sum）/ 2 次元累積和（cumsum_2d・条件を 0/1 で載せる cumsum_2d_from_fn）/ 矩形和の取り出し（rect_sum・rect_sum_inclusive）
 ├── dir4.rs          # 上下左右の向き（Dir4 enum: ALL・step・to_char / from_char・opposite・delta・index）/ (行, 列, 直前の向き) の状態空間（GridDirStates）/ その BFS の近道（BfsTree::on_grid_with_dir）
-├── graph.rs         # 隣接リスト構築（build_undirected_graph・build_undirected_weighted_graph）/ dfs / bfs（bfs_dist）/ ダイクストラ（dijkstra: 二分ヒープ・重み型 generic）/ ワーシャル・フロイド（warshall_floyd）/ 部分木サイズ（subtree_sizes）/ 木 DP（tree_order・tree_dp）/ 木の直径（tree_diameter）
+├── graph.rs         # 隣接リスト構築（build_undirected_graph・build_undirected_weighted_graph・有向 build_directed_graph）/ dfs / bfs（bfs_dist）/ ダイクストラ（dijkstra: 二分ヒープ・重み型 generic）/ ワーシャル・フロイド（warshall_floyd）/ 部分木サイズ（subtree_sizes）/ 木 DP（tree_order・tree_dp）/ 木の直径（tree_diameter）
 ├── grid.rs          # グリッド用の方向定数（DIRS4 / DIRS8）/ 盤面（Grid: (r,c) 添字・通し番号 index/coord・4 近傍 neighbors4）/ 目印のマスを探す（find_cell）/ 転置（transpose）
 ├── imos.rs          # いもす法（1 次元 imos_1d / 2 次元 imos_2d（閉矩形）・imos_2d_half_open（半開矩形）・逐次加算用の Imos2D）。値の型は符号付き（i64 / i128 / f64 など）で generic
 ├── io.rs            # 出力ヘルパ（yn / print_lines / タプルの出力 format_tuples・print_tuples / format_grid・print_grid）

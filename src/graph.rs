@@ -21,6 +21,29 @@ pub fn build_undirected_graph(n: usize, edges: &[(usize, usize)]) -> Vec<Vec<usi
     g
 }
 
+/// 有向辺 a → b のリストから n 頂点の隣接リストを作る(0-indexed)。辺は a → b の向きだけに張る。
+///
+/// 逆辺グラフが欲しいときは、辺を (b, a) に入れ替えて渡す。
+///
+/// ```
+/// use atcoder_rust::graph::build_directed_graph;
+/// use itertools::Itertools;
+///
+/// let edges = [(0, 1), (1, 2), (0, 2)];
+/// assert_eq!(build_directed_graph(3, &edges), vec![vec![1, 2], vec![2], vec![]]);
+///
+/// // 逆辺グラフ: 辺を入れ替えて渡す
+/// let rev_edges = edges.iter().map(|&(a, b)| (b, a)).collect_vec();
+/// assert_eq!(build_directed_graph(3, &rev_edges), vec![vec![], vec![0], vec![1, 0]]);
+/// ```
+pub fn build_directed_graph(n: usize, edges: &[(usize, usize)]) -> Vec<Vec<usize>> {
+    let mut g = vec![vec![]; n];
+    for &(a, b) in edges {
+        g[a].push(b);
+    }
+    g
+}
+
 /// 重み付き無向辺のリストから n 頂点の隣接リストを作る(0-indexed)。各辺を両方向に張る。
 ///
 /// ```
