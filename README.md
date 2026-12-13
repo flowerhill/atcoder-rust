@@ -133,3 +133,28 @@ acc config default-template atcoder-rust
 | `make submit-force` | test 無しで bundle → 提出 |
 | `make verify-bundle` | 提出ファイルが依存込みでコンパイルできるか検証 |
 | `make clean` | `submit.rs` と `target` を削除 |
+
+## 形式証明（Aeneas + Lean）
+
+`main.rs` の `solve` を [Charon](https://github.com/AeneasVerif/charon) →
+[Aeneas](https://github.com/AeneasVerif/aeneas) で Lean に翻訳し、`proof/` に書いた証明を検査できる。
+
+```sh
+make prove   # extract（翻訳）→ proof-init（依存の用意）→ lake build
+```
+
+| パス | 中身 |
+| --- | --- |
+| `proof/Solution.lean` | aeneas が生成する `solve` の Lean 版（名前空間 `atcoder_rust`）。手で編集しない |
+| `proof/Proof/Spec.lean` | 証明を書く場所（書き方の例はファイル冒頭のコメント） |
+| `proof/Proof/Util.lean` | 問題によらない補題（仕様から `solve n = ok v` を取り出す `eq_ok_of_spec`、具体値で評価するための `add_eval` / `push_eval` など） |
+| `proof/Proof.lean` | `#print axioms` で、`sorry` や中身の無い axiom に頼っていないかを確認する |
+
+- Charon / Aeneas は `AENEAS_ENV`（既定 `~/dev/rust_pj/aeneas`）の flake の devShell から使う。
+  macOS では upstream の charon がテスト工程で落ちるので、その flake でテストを外している。
+- Lean の依存（aeneas + Mathlib、約 7.6GB）は `LEAN_CACHE`（既定 `$(AENEAS_ENV)/lean/.lake/packages`）の
+  ビルド済みのものを `cp -c`（APFS クローン）で各タスクに複製する。キャッシュが無ければ `lake update` で取得する。
+- `proof/lakefile.lean` の aeneas のリビジョンは、`AENEAS_ENV` の `flake.lock` の aeneas と揃える。
+- 抽出できる Rust の書き方: `solve` は `while` と添字アクセスで書く（イテレータ・クロージャ不可）。
+  自作ライブラリ（別クレートの generic 関数）や `Vec::pop` は中身の無い axiom になるので使わない。
+  借用先を直接 `match` せず、一度コピーしてから `match` する。

@@ -12,7 +12,8 @@
       "README.md",
       "Makefile",
       "src",
-      "SKILL.md"
+      "SKILL.md",
+      "proof"
     ],
     "testdir": "test"
   }

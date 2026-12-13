@@ -4,3 +4,7 @@ submit.rs
 .envrc.local
 .env
 .direnv/
+/proof/.lake
+*.llbc
+# aeneas が生成する（make extract）
+/proof/Solution.lean
